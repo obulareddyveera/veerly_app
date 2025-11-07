@@ -1,15 +1,36 @@
 import React from 'react';
-import { View, Text } from 'react-native';
-import useStore from '../store/useStore';
+import { View, Text, ActivityIndicator } from 'react-native';
+import { gql, useQuery } from '@apollo/client';
+import { RouteProp } from '@react-navigation/native';
+import { RootStackParamList } from '../AppNavigator';
 
-export default function ProfileScreen() {
-  const { username, counter } = useStore();
+type ProfileScreenRouteProp = RouteProp<RootStackParamList, 'Profile'>;
+
+const GET_USER = gql`
+  query getUser($name: String!) {
+    user(name: $name) {
+      id
+      name
+      email
+    }
+  }
+`;
+
+export default function ProfileScreen({
+  route,
+}: {
+  route: ProfileScreenRouteProp;
+}) {
+  const { name } = route.params;
+  const { loading, error, data } = useQuery(GET_USER, { variables: { name } });
+
+  if (loading) return <ActivityIndicator size="large" />;
+  if (error) return <Text>Error: {error.message}</Text>;
 
   return (
-    <View className="flex-1 items-center justify-center bg-white">
-      <Text className="text-xl font-semibold mb-2">Profile Screen</Text>
-      <Text className="text-lg">Username: {username}</Text>
-      <Text className="text-lg">Counter value: {counter}</Text>
+    <View className="p-4">
+      <Text className="text-xl font-bold">Name: {data.user.name}</Text>
+      <Text>Email: {data.user.email}</Text>
     </View>
   );
 }
